@@ -2,7 +2,7 @@
 
 Armado con `/design-consultation` (2026-11-21) sobre `visor-uikit.html` +
 `js/visor-uikit/` -- el visor nuevo, migrado a `@pmndrs/uikit`. No aplica
-a `index.html`/`js/visor/` (el visor viejo, en Canvas2D, fuera de
+a `visor-viejo.html`/`js/visor/` (el visor viejo, en Canvas2D, fuera de
 alcance de esta migración).
 
 ## Contexto del producto

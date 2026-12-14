@@ -37,7 +37,10 @@ node --test test/*.test.mjs
 
 ## Estructura
 
-- `index.html` — punto de entrada, contiene el `<canvas id="escena">`.
+- `index.html` — link corto: redirige a `visor-uikit.html`.
+- `visor-uikit.html` — el visor actual, contiene el `<canvas id="escena">`.
+  `?tema=oculus|meta|apple|google|microsoft` cambia los colores.
+- `visor-viejo.html` — el visor anterior (Canvas2D), sólo como referencia.
 - `js/` — código fuente de la aplicación (módulos ES).
 - `vendor/three/` — Three.js vendorizado (sin dependencias npm publicadas). Incluye
   `three.module.js`, `three.core.js` (del que depende el anterior) y el addon

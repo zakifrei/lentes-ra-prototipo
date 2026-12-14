@@ -1,5 +1,5 @@
 // Punto de entrada del visor: monta una escena básica de Three.js sobre el
-// <canvas id="escena"> de index.html. El fondo es transparente porque en RA
+// <canvas id="escena"> de visor-viejo.html. El fondo es transparente porque en RA
 // (passthrough del Quest) el canvas se superpone al video de la cámara; en
 // un navegador de escritorio sin WebXR se ve simplemente negro.
 
