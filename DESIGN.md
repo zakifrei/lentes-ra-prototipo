@@ -297,3 +297,5 @@ Lo que se mantiene a propósito, aunque Meta sugiera otra cosa:
 | 2026-11-25 | Filas del menú flotante con `width:'100%'` en vez de 1024 fijo | El borde lateral del panel achica el espacio interno: las filas se salían y el desplegable se veía corrido |
 | 2026-11-25 | Pausa sin "Podés sacarte los lentes."; ícono de reloj junto a los minutos en pausa y vuelta | Pedido del dueño del proyecto |
 | 2026-12-14 | Paletas alternativas por URL (`?tema=`), ámbar por defecto | Pedido del dueño del proyecto: comparar los colores de Oculus, Meta, Apple, etc. |
+| 2026-12-14 | Mapa conceptual como red: 10 nodos con esquina apenas redondeada + flechas con palabras de enlace, sin panel de fondo (antes 3 columnas) | Pedido del dueño del proyecto; el radio chico los distingue de los botones (cápsula) y sin fondo se sigue viendo la clase. Nodos 20 dp, central 24 dp, enlaces 18 dp |
+| 2026-12-14 | Resumen en 6 ítems cronológicos alineados a la izquierda (antes un párrafo de ~770 caracteres) | Pedido del dueño del proyecto; excepción al texto centrado: en una lista los renglones tienen que arrancar en el mismo lugar |

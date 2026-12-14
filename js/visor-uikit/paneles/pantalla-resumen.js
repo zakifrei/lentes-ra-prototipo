@@ -1,35 +1,25 @@
-// Pantalla de "resumen rápido" (visor-uikit, Tarea 3 del plan de
-// migración, ver docs/superpowers/plans/2026-11-19-migracion-uikit.md):
-// un panel de mensaje con el texto fijo `RESUMEN_CLASE`
-// (js/common/resumen-clase.js) más un botón ("Volver a la clase") --
-// mismos valores físicos que js/visor/paneles/pantalla-resumen.js (leído
-// como referencia).
-//
-// Review Focus del plan: "probar wrap automático de uikit" para este
-// párrafo largo. La versión vieja partía el texto en líneas a mano
-// (`partirEnLineas`, midiendo con `measureText`) porque Canvas2D no envuelve
-// texto solo. Acá no hace falta: un único `Text` con el párrafo entero deja
-// que Yoga lo envuelva dentro del ancho del panel -- confirmado en el
-// navegador (ver el commit de esta pantalla).
+// Pantalla de "resumen rápido": título + ítems cortos en orden cronológico
+// (`RESUMEN_ITEMS`, js/common/resumen-clase.js) y un botón "Volver a la
+// clase". Era un párrafo corrido de ~770 caracteres; pasó a ítems a pedido
+// del dueño del proyecto, para leerse de un vistazo al volver de la pausa.
 
 import * as THREE from '../../../vendor/three/three.module.js';
-import { Text } from '@pmndrs/uikit';
+import { Container, Text } from '@pmndrs/uikit';
 import { crearContenedorUikit, crearPanelUikit } from '../ui-kit/panel-uikit.js';
-import { COLOR_TEXTO, TIPO_DP, fuenteDesdeDp } from '../ui-kit/tema-uikit.js';
-import { RESUMEN_CLASE } from '../../common/resumen-clase.js';
+import { COLOR_TEXTO, COLOR_AMBAR_TEXTO, TIPO_DP, fuenteDesdeDp } from '../ui-kit/tema-uikit.js';
+import { RESUMEN_ITEMS } from '../../common/resumen-clase.js';
 import { enEventoSeleccion, habilitarArrastre } from '../../visor/interaccion.js';
 
-// Mismos valores físicos que la versión vieja.
-// Agrandado de 0.9x0.5 a 1.3x0.7 (y subido de 1.25 a 1.27 para no pisar
-// el botón): a 18 dp, el mínimo cómodo de Meta, el resumen (~770
-// caracteres) no entraba en el panel viejo.
 const ANCHO_PANEL_MENSAJE = 1.3;
 const ALTO_PANEL_MENSAJE = 0.7;
 const POSICION_MENSAJE = { x: 0, y: 1.27, z: -1.8 };
 
-// Mismo tamaño que la versión vieja (más chico que un mensaje corto: es
-// un párrafo de varias oraciones).
-const TAMANO_FUENTE_MENSAJE = fuenteDesdeDp(TIPO_DP.cuerpo2, ANCHO_PANEL_MENSAJE);
+const TEXTO_TITULO = 'Resumen de la clase';
+const TAMANO_FUENTE_TITULO = fuenteDesdeDp(TIPO_DP.titulo2, ANCHO_PANEL_MENSAJE);
+const TAMANO_FUENTE_ITEM = fuenteDesdeDp(TIPO_DP.cuerpo1, ANCHO_PANEL_MENSAJE);
+// Columna fija para el momento ("Siglo III", "395"...): así todos los textos
+// arrancan alineados. Entra "Fronteras", el más largo.
+const ANCHO_MOMENTO = TAMANO_FUENTE_ITEM * 5.6;
 
 const ANCHO_BOTON = 0.5;
 const ALTO_BOTON = 0.21;
@@ -52,6 +42,32 @@ const LIMITES_ARRASTRE = {
 const raycaster = new THREE.Raycaster();
 const vectorOrigen = new THREE.Vector3();
 const vectorDireccion = new THREE.Vector3();
+
+// Alineada a la izquierda (no centrada como los demás carteles): en una
+// lista, el ojo necesita que todos los renglones arranquen en el mismo lugar.
+function crearListaDeItems() {
+  const lista = new Container({
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    textAlign: 'left',
+    gap: TAMANO_FUENTE_ITEM * 0.6,
+  });
+  RESUMEN_ITEMS.forEach(({ momento, texto }) => {
+    const fila = new Container({ flexDirection: 'row', alignItems: 'flex-start' });
+    fila.add(
+      new Text({
+        text: momento,
+        color: COLOR_AMBAR_TEXTO,
+        fontSize: TAMANO_FUENTE_ITEM,
+        fontWeight: 'bold',
+        width: ANCHO_MOMENTO,
+      }),
+      new Text({ text: texto, color: COLOR_TEXTO, fontSize: TAMANO_FUENTE_ITEM, fontWeight: 'normal' })
+    );
+    lista.add(fila);
+  });
+  return lista;
+}
 
 /**
  * Crea la pantalla de "resumen rápido".
@@ -77,9 +93,11 @@ export function crearPantallaResumen(renderer, onVolverClase) {
     ancho: ANCHO_PANEL_MENSAJE,
     alto: ALTO_PANEL_MENSAJE,
     nombre: 'pantalla-resumen-mensaje',
+    gap: TAMANO_FUENTE_ITEM * 0.9,
   });
   panelMensaje.add(
-    new Text({ text: RESUMEN_CLASE, color: COLOR_TEXTO, fontSize: TAMANO_FUENTE_MENSAJE, fontWeight: 'normal' })
+    new Text({ text: TEXTO_TITULO, color: COLOR_TEXTO, fontSize: TAMANO_FUENTE_TITULO, fontWeight: 'bold' }),
+    crearListaDeItems()
   );
   contenedor.add(panelMensaje);
   habilitarArrastre(renderer, panelMensaje, contenedor, LIMITES_ARRASTRE);

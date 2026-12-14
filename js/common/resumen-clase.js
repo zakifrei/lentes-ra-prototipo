@@ -22,3 +22,18 @@ export const RESUMEN_CLASE =
   'en el 476, Rómulo Augusto, el último emperador de Occidente, fue ' +
   'depuesto. El Imperio romano de Oriente, en cambio, siguió en pie: nació ' +
   'lo que hoy conocemos como Bizancio.';
+
+/**
+ * El mismo resumen en ítems cortos, en orden cronológico: se lee de un
+ * vistazo. Lo usa visor-uikit; el párrafo de arriba sigue siendo el del
+ * visor viejo.
+ * @type {ReadonlyArray<{momento: string, texto: string}>}
+ */
+export const RESUMEN_ITEMS = Object.freeze([
+  { momento: 'Siglo III', texto: 'Crisis económica y luchas por el poder' },
+  { momento: 'Fronteras', texto: 'Presionan los pueblos germánicos' },
+  { momento: '395', texto: 'El Imperio se divide: Oriente y Occidente' },
+  { momento: '410', texto: 'Los visigodos de Alarico saquean Roma' },
+  { momento: '476', texto: 'Cae Rómulo Augusto: fin de Occidente' },
+  { momento: 'Después', texto: 'Oriente sigue en pie: es Bizancio' },
+]);

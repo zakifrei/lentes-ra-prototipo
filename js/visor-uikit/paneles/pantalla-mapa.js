@@ -1,88 +1,192 @@
-// Pantalla de mapa conceptual (visor-uikit, Tarea 3 del plan de
-// migración, ver docs/superpowers/plans/2026-11-19-migracion-uikit.md):
-// tres columnas ("Causas", "Hitos", "Consecuencias") con la información de
-// assets/mapa-conceptual/contenido-mapa.js. Pantalla estática, sin
-// interacción -- mismos valores físicos que
-// js/visor/paneles/pantalla-mapa.js (leído como referencia).
+// Pantalla de mapa conceptual: una red de conceptos unidos por flechas con
+// palabras de enlace (contenido en assets/mapa-conceptual/contenido-mapa.js).
+// Sólo para leer, sin interacción.
 //
-// Distinto de la versión vieja: el título de cada columna va en negrita
-// de verdad (`crearPanelTexto` no soporta pesos por línea, así que la
-// versión vieja sólo podía usar MAYÚSCULAS para distinguirlo -- ver su
-// comentario grande); acá, con `Text` de uikit, alcanza con un
-// `fontWeight` propio en ese primer bloque.
+// Los nodos flotan sueltos, sin un panel de fondo: entre ellos se sigue
+// viendo la clase. Nodos y palabras de enlace son hijos de UN solo root de
+// uikit (posición absoluta), no un root por nodo, para que la librería los
+// dibuje agrupados. Las flechas son geometría propia de Three.js: uikit no
+// tiene líneas en diagonal.
 
 import * as THREE from '../../../vendor/three/three.module.js';
-import { Text } from '@pmndrs/uikit';
-import { crearContenedorUikit } from '../ui-kit/panel-uikit.js';
-import { COLOR_TEXTO, TIPO_DP, fuenteDesdeDp } from '../ui-kit/tema-uikit.js';
-import { MAPA_CONCEPTUAL } from '../../../assets/mapa-conceptual/contenido-mapa.js';
+import { Container, Text } from '@pmndrs/uikit';
+import {
+  COLOR_TEXTO,
+  COLOR_AMBAR,
+  COLOR_AMBAR_TEXTO,
+  COLOR_FONDO_CARTEL,
+  GROSOR_BORDE,
+  TIPO_DP,
+  fuenteDesdeDp,
+} from '../ui-kit/tema-uikit.js';
+import { RED_CONCEPTUAL } from '../../../assets/mapa-conceptual/contenido-mapa.js';
 
-// Misma altura y profundidad que el resto de las pantallas estáticas.
-const ALTURA_Y = 1.1;
-const PROFUNDIDAD_Z = -1.8;
+// Todo en metros. Mismo ancho total (~2 m) y profundidad que las 3 columnas
+// de antes; el borde de arriba queda por debajo de los ojos (1.6 m).
+const ANCHO_MAPA = 2;
+const ALTO_MAPA = 1.1;
+const POSICION = { x: 0, y: 1.03, z: -1.8 };
+const SEPARACION_COLUMNAS = 0.75;
+const SEPARACION_FILAS = 0.31;
+const Y_PRIMERA_FILA = 0.465; // respecto del centro del mapa
 
-const ANCHO_COLUMNA = 0.6;
-// Subido de 0.38 a 0.48: con el texto a 18 dp (mínimo cómodo de Meta) los
-// datos largos ocupan 2 renglones.
-const ALTO_COLUMNA = 0.48;
+const NODO = { ancho: 0.5, alto: 0.135 };
+const NODO_CENTRAL = { ancho: 0.58, alto: 0.165 };
+const ALTO_ENLACE = 0.048;
 
-// Mismo tamaño que la versión vieja para las 3 líneas de datos; el
-// título va un 15% más grande (ver más abajo) para notarse como
-// encabezado, ahora que puede llevar su propio peso/tamaño.
-const TAMANO_FUENTE_DATO = fuenteDesdeDp(TIPO_DP.cuerpo2, ANCHO_COLUMNA);
-const TAMANO_FUENTE_TITULO = fuenteDesdeDp(TIPO_DP.titulo2, ANCHO_COLUMNA);
+const GROSOR_LINEA = 0.006;
+const LARGO_PUNTA = 0.028;
+const ANCHO_PUNTA = 0.026;
+const Z_LINEAS = -0.004; // apenas detrás de los nodos
 
-// Mismo criterio que pantalla-menu.js: separación entre centros de
-// columna que deja aire entre bordes.
-const SEPARACION_X = 0.7;
+const PIXELES = 1024; // resolución de referencia, ver panel-uikit.js
+const PIXELES_POR_METRO = PIXELES / ANCHO_MAPA;
+const px = (metros) => metros * PIXELES_POR_METRO;
+const fuente = (dp) => fuenteDesdeDp(dp, ANCHO_MAPA);
+// GROSOR_BORDE está calibrado para un panel de ~0.8 m de ancho.
+const BORDE_NODO = GROSOR_BORDE * (0.8 / ANCHO_MAPA);
+// Esquina apenas redondeada: se lee como nodo, sin parecer un botón (cápsula).
+const RADIO_NODO = px(0.028);
+
+const tamanoDe = (nodo) => (nodo.central ? NODO_CENTRAL : NODO);
+const centroDe = (nodo) =>
+  new THREE.Vector2(
+    nodo.columna * SEPARACION_COLUMNAS,
+    Y_PRIMERA_FILA - nodo.fila * SEPARACION_FILAS
+  );
+
+/** Propiedades para ubicar una caja por su centro (x, y en metros). */
+function cajaCentrada(centro, ancho, alto) {
+  return {
+    positionType: 'absolute',
+    positionLeft: px(ANCHO_MAPA / 2 + centro.x - ancho / 2),
+    positionTop: px(ALTO_MAPA / 2 - centro.y - alto / 2),
+    width: px(ancho),
+    height: px(alto),
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    textAlign: 'center',
+  };
+}
+
+function crearNodo(nodo) {
+  const { ancho, alto } = tamanoDe(nodo);
+  const caja = new Container({
+    ...cajaCentrada(centroDe(nodo), ancho, alto),
+    paddingX: px(0.01),
+    backgroundColor: COLOR_FONDO_CARTEL,
+    borderColor: COLOR_AMBAR,
+    borderWidth: nodo.central ? BORDE_NODO * 2 : BORDE_NODO,
+    borderRadius: RADIO_NODO,
+  });
+  if (nodo.anio) {
+    caja.add(
+      new Text({
+        text: nodo.anio,
+        color: COLOR_AMBAR_TEXTO,
+        fontSize: fuente(nodo.central ? TIPO_DP.titulo2 : TIPO_DP.cuerpo1),
+        fontWeight: 'bold',
+      })
+    );
+  }
+  caja.add(
+    new Text({
+      text: nodo.texto,
+      color: COLOR_TEXTO,
+      fontSize: fuente(nodo.central ? TIPO_DP.titulo2 : TIPO_DP.cuerpo1),
+      fontWeight: nodo.central ? 'bold' : 'normal',
+      whiteSpace: 'pre-line', // respeta los \n del contenido
+    })
+  );
+  return caja;
+}
+
+/** Punto donde la recta que sale del centro de un nodo cruza su borde. */
+function puntoEnBorde(nodo, direccion) {
+  const { ancho, alto } = tamanoDe(nodo);
+  const distancia = Math.min(
+    ancho / 2 / Math.max(Math.abs(direccion.x), 1e-6),
+    alto / 2 / Math.max(Math.abs(direccion.y), 1e-6)
+  );
+  return centroDe(nodo).addScaledVector(direccion, distancia);
+}
+
+function calcularTramo(desde, hasta) {
+  const direccion = centroDe(hasta).sub(centroDe(desde)).normalize();
+  return {
+    direccion,
+    inicio: puntoEnBorde(desde, direccion),
+    fin: puntoEnBorde(hasta, direccion.clone().negate()),
+  };
+}
+
+function crearPalabraDeEnlace(texto, { inicio, fin }) {
+  const tamano = fuente(TIPO_DP.cuerpo2);
+  // Ancho estimado (Inter: ~0.52 em por letra) más un poco de aire.
+  const ancho = (texto.length * tamano * 0.52) / PIXELES_POR_METRO + 0.024;
+  const caja = new Container({
+    ...cajaCentrada(inicio.clone().lerp(fin, 0.5), ancho, ALTO_ENLACE),
+    backgroundColor: COLOR_FONDO_CARTEL,
+    borderRadius: px(0.012),
+  });
+  caja.add(new Text({ text: texto, color: COLOR_AMBAR_TEXTO, fontSize: tamano, whiteSpace: 'pre' }));
+  return caja;
+}
+
+/** Todas las flechas en una sola geometría (un único draw call). */
+function crearFlechas(tramos) {
+  const vertices = [];
+  const agregar = (...puntos) => puntos.forEach((p) => vertices.push(p.x, p.y, 0));
+  tramos.forEach(({ inicio, fin, direccion }) => {
+    const normal = new THREE.Vector2(-direccion.y, direccion.x);
+    const en = (punto, lado) => punto.clone().addScaledVector(normal, lado);
+    const base = fin.clone().addScaledVector(direccion, -LARGO_PUNTA);
+    const g = GROSOR_LINEA / 2;
+    agregar(en(inicio, -g), en(base, -g), en(base, g));
+    agregar(en(inicio, -g), en(base, g), en(inicio, g));
+    agregar(en(base, -ANCHO_PUNTA / 2), fin, en(base, ANCHO_PUNTA / 2));
+  });
+  const geometria = new THREE.BufferGeometry();
+  geometria.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  const flechas = new THREE.Mesh(
+    geometria,
+    new THREE.MeshBasicMaterial({ color: COLOR_AMBAR, side: THREE.DoubleSide })
+  );
+  flechas.name = 'pantalla-mapa-flechas';
+  flechas.position.z = Z_LINEAS;
+  return flechas;
+}
 
 /**
- * Crea la pantalla de mapa conceptual: tres columnas de texto ("Causas",
- * "Hitos", "Consecuencias"). No tiene interacción -- es sólo para leer,
- * como pantalla-bienvenida.js. El objeto devuelto expone
- * `actualizarUikit(deltaMs)` que actualiza las 3 columnas (cada una es su
- * propio root de uikit).
- * @returns {THREE.Object3D}
+ * Crea la pantalla de mapa conceptual.
+ * @returns {THREE.Object3D} grupo con `actualizarUikit(deltaMs)`
  */
 export function crearPantallaMapa() {
   const grupo = new THREE.Group();
   grupo.name = 'pantalla-mapa';
 
-  const cantidadColumnas = MAPA_CONCEPTUAL.length;
-  // Centra las columnas alrededor de x=0: con 3 columnas y
-  // SEPARACION_X = 0.7, quedan en x = -0.7, 0, 0.7.
-  const offsetInicial = -((cantidadColumnas - 1) / 2) * SEPARACION_X;
+  // Subgrupo: main.js anima la escala del grupo de afuera.
+  const mapa = new THREE.Group();
+  mapa.position.set(POSICION.x, POSICION.y, POSICION.z);
+  grupo.add(mapa);
 
-  const columnas = MAPA_CONCEPTUAL.map(({ titulo, lineas }, indice) => {
-    const { contenedor } = crearContenedorUikit({
-      posicion: { x: offsetInicial + indice * SEPARACION_X, y: ALTURA_Y, z: PROFUNDIDAD_Z },
-      ancho: ANCHO_COLUMNA,
-      alto: ALTO_COLUMNA,
-      nombre: `pantalla-mapa-columna-${titulo.toLowerCase()}`,
-      gap: TAMANO_FUENTE_DATO * 0.3,
-    });
-
-    contenedor.add(
-      new Text({
-        text: titulo.toUpperCase(),
-        color: COLOR_TEXTO,
-        fontSize: TAMANO_FUENTE_TITULO,
-        fontWeight: 'bold',
-      })
-    );
-    lineas.forEach((linea) => {
-      contenedor.add(
-        new Text({ text: linea, color: COLOR_TEXTO, fontSize: TAMANO_FUENTE_DATO, fontWeight: 'normal' })
-      );
-    });
-
-    grupo.add(contenedor);
-    return contenedor;
+  const raiz = new Container({
+    pixelSize: 1 / PIXELES_POR_METRO,
+    width: PIXELES,
+    height: px(ALTO_MAPA),
   });
+  raiz.name = 'pantalla-mapa-red';
 
-  grupo.actualizarUikit = (deltaMs) => {
-    columnas.forEach((columna) => columna.update(deltaMs));
-  };
+  const nodoPorId = new Map(RED_CONCEPTUAL.nodos.map((nodo) => [nodo.id, nodo]));
+  const tramos = RED_CONCEPTUAL.enlaces.map(({ desde, hasta }) =>
+    calcularTramo(nodoPorId.get(desde), nodoPorId.get(hasta))
+  );
 
+  RED_CONCEPTUAL.enlaces.forEach(({ texto }, i) => raiz.add(crearPalabraDeEnlace(texto, tramos[i])));
+  RED_CONCEPTUAL.nodos.forEach((nodo) => raiz.add(crearNodo(nodo)));
+  mapa.add(crearFlechas(tramos), raiz);
+
+  grupo.actualizarUikit = (deltaMs) => raiz.update(deltaMs);
   return grupo;
 }
