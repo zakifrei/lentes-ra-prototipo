@@ -38,6 +38,10 @@ const GROSOR_LINEA = 0.006;
 const LARGO_PUNTA = 0.028;
 const ANCHO_PUNTA = 0.026;
 const Z_LINEAS = -0.004; // apenas detrás de los nodos
+// Contorno oscuro de las flechas: sin él, un acento claro (el gris de
+// `?tema=oculus`) se pierde contra una pared clara.
+const GROSOR_CONTORNO = 0.004;
+const Z_CONTORNO = -0.008;
 
 const PIXELES = 1024; // resolución de referencia, ver panel-uikit.js
 const PIXELES_POR_METRO = PIXELES / ANCHO_MAPA;
@@ -134,27 +138,33 @@ function crearPalabraDeEnlace(texto, { inicio, fin }) {
   return caja;
 }
 
-/** Todas las flechas en una sola geometría (un único draw call). */
-function crearFlechas(tramos) {
+/**
+ * Todas las flechas en una sola geometría (un único draw call). `margen`
+ * las engorda parejo hacia afuera, para dibujar su contorno.
+ */
+function crearFlechas(tramos, { color, z, margen = 0, nombre }) {
   const vertices = [];
   const agregar = (...puntos) => puntos.forEach((p) => vertices.push(p.x, p.y, 0));
   tramos.forEach(({ inicio, fin, direccion }) => {
     const normal = new THREE.Vector2(-direccion.y, direccion.x);
     const en = (punto, lado) => punto.clone().addScaledVector(normal, lado);
     const base = fin.clone().addScaledVector(direccion, -LARGO_PUNTA);
-    const g = GROSOR_LINEA / 2;
+    const g = GROSOR_LINEA / 2 + margen;
+    const atras = base.clone().addScaledVector(direccion, -margen);
+    const punta = fin.clone().addScaledVector(direccion, margen * 2);
+    const ala = ANCHO_PUNTA / 2 + margen * 1.6;
     agregar(en(inicio, -g), en(base, -g), en(base, g));
     agregar(en(inicio, -g), en(base, g), en(inicio, g));
-    agregar(en(base, -ANCHO_PUNTA / 2), fin, en(base, ANCHO_PUNTA / 2));
+    agregar(en(atras, -ala), punta, en(atras, ala));
   });
   const geometria = new THREE.BufferGeometry();
   geometria.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
   const flechas = new THREE.Mesh(
     geometria,
-    new THREE.MeshBasicMaterial({ color: COLOR_AMBAR, side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })
   );
-  flechas.name = 'pantalla-mapa-flechas';
-  flechas.position.z = Z_LINEAS;
+  flechas.name = nombre;
+  flechas.position.z = z;
   return flechas;
 }
 
@@ -185,7 +195,17 @@ export function crearPantallaMapa() {
 
   RED_CONCEPTUAL.enlaces.forEach(({ texto }, i) => raiz.add(crearPalabraDeEnlace(texto, tramos[i])));
   RED_CONCEPTUAL.nodos.forEach((nodo) => raiz.add(crearNodo(nodo)));
-  mapa.add(crearFlechas(tramos), raiz);
+  mapa.add(
+    crearFlechas(tramos, {
+      // Sin el alfa (#rrggbbaa): THREE.Color sólo entiende #rrggbb.
+      color: COLOR_FONDO_CARTEL.slice(0, 7),
+      z: Z_CONTORNO,
+      margen: GROSOR_CONTORNO,
+      nombre: 'pantalla-mapa-contorno-flechas',
+    }),
+    crearFlechas(tramos, { color: COLOR_AMBAR, z: Z_LINEAS, nombre: 'pantalla-mapa-flechas' }),
+    raiz
+  );
 
   grupo.actualizarUikit = (deltaMs) => raiz.update(deltaMs);
   return grupo;
