@@ -29,6 +29,12 @@
 // (`crearFondoDegradadoCartel`) es aparte, encima de esos componentes.
 import * as THREE from '../../../vendor/three/three.module.js';
 import { setTheme } from '@pmndrs/uikit-default';
+import { elegirPaleta } from './paletas.js';
+
+// Los valores de cada color viven en paletas.js; `?tema=` en la URL elige
+// cuál. Los nombres COLOR_AMBAR* quedan por historia: son "el acento de la
+// paleta activa". Los comentarios de abajo describen la ámbar (por defecto).
+const PALETA = elegirPaleta(window.location.search);
 
 // --- Normas de Meta Horizon OS (2026-11-25, ver DESIGN.md) -------------
 // Fuente: developers.meta.com/vr/design/styles_color y accessibility-
@@ -46,13 +52,15 @@ import { setTheme } from '@pmndrs/uikit-default';
 //
 // Texto: el mismo tono cálido de antes (#fff3e0) bajado a la luminancia
 // de #DADADA (0.70 vs 0.91) -- sigue siendo crema, ya no casi blanco.
-export const COLOR_TEXTO = '#e4d7c4';
+export const COLOR_TEXTO = PALETA.texto;
 // Ámbar de acento/borde: no es fondo ni texto largo, se mantiene. Sobre un
 // aula oscura da 8.4:1 -- es lo que separa el panel del fondo real.
-export const COLOR_AMBAR = '#ffb454';
+export const COLOR_AMBAR = PALETA.acento;
 // Ámbar texto (detalles chicos, p. ej. "temas pendientes"): era #ffe6c2
 // (luminancia 0.82, por encima del tope de #DADADA) -- bajado a 0.67.
-export const COLOR_AMBAR_TEXTO = '#ead3b0';
+export const COLOR_AMBAR_TEXTO = PALETA.textoDetalle;
+// Rayo de apuntado de la mano/control en RA.
+export const COLOR_RAYO = PALETA.rayo;
 
 // Opacidad de todo fondo de panel. Era 0.74 (cartel) / 0.66 (botón): el
 // 26-34% de transparencia dejaba que el detalle del aula (gente,
@@ -79,15 +87,12 @@ export const GROSOR_BORDE = 6;
  * Esa es buena parte de por qué el texto "se perdía" en los paneles. Con
  * hex de 8 dígitos el color pasa por la conversión correcta y el alfa se
  * respeta igual.
- * @param {number} r 0-255 (sRGB)
- * @param {number} g 0-255 (sRGB)
- * @param {number} b 0-255 (sRGB)
+ * @param {string} color "#rrggbb" (sRGB)
  * @param {number} alfa 0-1
  * @returns {string}
  */
-function colorConAlfa(r, g, b, alfa) {
-  const hex = (n) => Math.round(n).toString(16).padStart(2, '0');
-  return `#${hex(r)}${hex(g)}${hex(b)}${hex(alfa * 255)}`;
+function colorConAlfa(color, alfa) {
+  return color + Math.round(alfa * 255).toString(16).padStart(2, '0');
 }
 
 // --- Escala tipográfica en dp (Meta Horizon OS) -------------------------
@@ -124,14 +129,14 @@ export function fuenteDesdeDp(dp, anchoPanel) {
 // razonable del degradé actual).
 // Base subida de rgb(28,16,8) (más oscura que #1A1A1A, fuera de norma) a
 // rgb(36,26,18) -- mismo tono umbra, luminancia apenas sobre #1A1A1A.
-export const COLOR_FONDO_CARTEL = colorConAlfa(36, 26, 18, OPACIDAD_FONDO);
+export const COLOR_FONDO_CARTEL = colorConAlfa(PALETA.fondoCartel, OPACIDAD_FONDO);
 
 // Fondo "botón" (interactivo): tema-visual.js no exporta un único color acá
 // -- usa 2 tonos privados (COLOR_FONDO_BOTON_CLARO/_OSCURO) como extremos
 // de un degradé. Este valor es el punto medio de esos dos, leído de
 // tema-visual.js como referencia (ruling: no hay un "mismo valor" exacto
 // que reexportar porque el original nunca fue un color sólido).
-export const COLOR_FONDO_BOTON = colorConAlfa(99, 49, 13, OPACIDAD_FONDO);
+export const COLOR_FONDO_BOTON = colorConAlfa(PALETA.fondoBoton, OPACIDAD_FONDO);
 
 // Radio de esquina proporcional (mismo criterio que tema-visual.js, ver su
 // FRACCION_RADIO_ESQUINAS/calcularRadioEsquinas): sólo la variante "botón"
@@ -158,7 +163,7 @@ export function calcularRadioEsquinasUikit(anchoPx, altoPx, interactivo) {
 // porque el objeto de tema es un `object` estricto (zod `.strict()` en
 // otros paquetes de uikit, confirmado con `Object.keys` en vivo) -- se
 // completan con los mismos 2-3 tonos ya existentes, no colores nuevos.
-export const TEMA_DISENO_AMBAR = {
+export const TEMA_DISENO = {
   radius: 24,
   background: COLOR_FONDO_CARTEL,
   foreground: COLOR_TEXTO,
@@ -189,7 +194,7 @@ export const TEMA_DISENO_AMBAR = {
 let temaAplicado = false;
 
 /**
- * Aplica `TEMA_DISENO_AMBAR` a @pmndrs/uikit-default -- hay que llamarla
+ * Aplica `TEMA_DISENO` a @pmndrs/uikit-default -- hay que llamarla
  * una sola vez, antes de crear el primer `Button` (panel-uikit.js la
  * llama a nivel de módulo, ver más abajo). Memoizada: llamarla de nuevo
  * no vuelve a aplicar nada.
@@ -197,7 +202,7 @@ let temaAplicado = false;
 export function aplicarTemaDiseno() {
   if (temaAplicado) return;
   temaAplicado = true;
-  setTheme(TEMA_DISENO_AMBAR);
+  setTheme(TEMA_DISENO);
 }
 
 // Tercer riesgo de /design-consultation (ver DESIGN.md): un degradé sutil
@@ -220,7 +225,7 @@ const ANCHO_CANVAS_DEGRADADO = 1;
 // Mismo tono que COLOR_FONDO_CARTEL abajo (el ancla, sin cambiar nada de
 // lo ya verificado) -- arriba, un tono más cálido/claro de la misma
 // familia ámbar-umbra, no un color nuevo.
-const COLOR_DEGRADADO_ARRIBA = colorConAlfa(64, 42, 22, OPACIDAD_FONDO);
+const COLOR_DEGRADADO_ARRIBA = colorConAlfa(PALETA.fondoCartelArriba, OPACIDAD_FONDO);
 
 let texturaDegradadoCartel = null;
 

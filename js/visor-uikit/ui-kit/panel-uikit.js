@@ -135,7 +135,7 @@ export function crearContenedorUikit(opciones = {}) {
   // arriba): `Button` (variante "default") para lo tocable, `Card` --
   // ya trae fondo/borde/color de texto propios vía `colors.card`/
   // `colors.cardForeground`/`colors.border`, los mismos tonos que
-  // `TEMA_DISENO_AMBAR` -- para el cartel de sólo lectura, en vez del
+  // `TEMA_DISENO` -- para el cartel de sólo lectura, en vez del
   // `Container` pintado a mano de antes.
   const contenedor = interactivo
     ? new Button({ ...propiedadesComunes, variant: 'default', borderWidth: GROSOR_BORDE })

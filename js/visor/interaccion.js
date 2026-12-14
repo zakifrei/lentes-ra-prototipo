@@ -269,12 +269,13 @@ const LARGO_INDICADOR_DE_APUNTADO = 2;
  * cada cuadro sin ningún cálculo manual.
  *
  * @param {THREE.WebGLRenderer} renderer
+ * @param {THREE.ColorRepresentation} [color] ámbar por defecto
  * @returns {THREE.Object3D} grupo con ambos controladores (ya con su rayo
  *   como hijo) agregado -- quien llama debe sumarlo a la escena para que
  *   Three.js actualice su pose en cada cuadro (`renderer.xr.getController`
  *   nunca se agrega solo: ver comentario de `calcularRayoDeControlador`).
  */
-export function crearIndicadorDeApuntado(renderer) {
+export function crearIndicadorDeApuntado(renderer, color = 0xffa040) {
   const grupo = new THREE.Group();
 
   const geometriaRayo = new THREE.BufferGeometry().setFromPoints([
@@ -284,7 +285,7 @@ export function crearIndicadorDeApuntado(renderer) {
   // Ámbar cálido, acorde a la paleta del proyecto; opacidad moderada para
   // que sea una referencia de dirección y no un elemento invasivo.
   const materialRayo = new THREE.LineBasicMaterial({
-    color: 0xffa040,
+    color,
     transparent: true,
     opacity: 0.7,
   });

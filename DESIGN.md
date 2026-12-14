@@ -151,6 +151,12 @@ Lo que se mantiene a propósito, aunque Meta sugiera otra cosa:
   colores con alfa se escriben como hex de 8 dígitos (`colorConAlfa()`), y
   la textura del degradé declara `SRGBColorSpace`. **Regla: nunca usar
   `rgba(...)` en un color de uikit.**
+- **Paletas alternativas para comparar (2026-12-14):** `?tema=oculus|meta|
+  apple|google|microsoft` en la URL de `visor-uikit.html`, definidas en
+  `js/visor-uikit/ui-kit/paletas.js`. Son para probar: la ámbar sigue siendo
+  la del sistema y la que se ve sin `?tema`. Sólo cambia el color, nunca
+  tipografía, tamaños ni layout. Todas pasan el mismo contraste
+  (`test/paletas.test.mjs`).
 - **Dark mode:** no aplica -- ver "Normas de Meta" arriba.
 
 ## Spacing
@@ -290,3 +296,4 @@ Lo que se mantiene a propósito, aunque Meta sugiera otra cosa:
 | 2026-11-25 | `depthTest:false` en el texto del menú flotante | Bug: letras "trabadas" (z-fighting entre el texto y el fondo con `depthWrite:true` de cada fila) |
 | 2026-11-25 | Filas del menú flotante con `width:'100%'` en vez de 1024 fijo | El borde lateral del panel achica el espacio interno: las filas se salían y el desplegable se veía corrido |
 | 2026-11-25 | Pausa sin "Podés sacarte los lentes."; ícono de reloj junto a los minutos en pausa y vuelta | Pedido del dueño del proyecto |
+| 2026-12-14 | Paletas alternativas por URL (`?tema=`), ámbar por defecto | Pedido del dueño del proyecto: comparar los colores de Oculus, Meta, Apple, etc. |

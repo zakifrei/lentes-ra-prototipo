@@ -32,6 +32,7 @@ import { crearPantallaResumen } from './paneles/pantalla-resumen.js';
 import { crearPantallaFinalizada } from './paneles/pantalla-finalizada.js';
 import { crearBotonMenuFlotante } from './paneles/boton-menu-flotante.js';
 import { cargarFuenteUikit } from './ui-kit/fuente-uikit.js';
+import { COLOR_RAYO } from './ui-kit/tema-uikit.js';
 import { escucharEstadoFirebase } from '../visor/firebase-cliente.js';
 import { establecerCamaraVistaPrevia, crearIndicadorDeApuntado } from '../visor/interaccion.js';
 import { estadoPorDefecto, aplicarComando } from '../common/estado.js';
@@ -94,7 +95,7 @@ escena.add(luzAmbiental);
 // escritorio usa el mouse, no mano/control -- se muestra sólo entre
 // 'sessionstart'/'sessionend' de `renderizador.xr`, más abajo. Mismo
 // patrón que js/visor/main.js (leído como referencia).
-const indicadorApuntado = crearIndicadorDeApuntado(renderizador);
+const indicadorApuntado = crearIndicadorDeApuntado(renderizador, COLOR_RAYO);
 indicadorApuntado.visible = false;
 escena.add(indicadorApuntado);
 
