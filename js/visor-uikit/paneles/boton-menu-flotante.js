@@ -391,6 +391,18 @@ export function crearBotonMenuFlotante(renderer, onSeleccionarOpcion) {
 
   grupo.cerrarMenu = cerrarMenu;
 
+  // Para que tocar el menú no agarre el panel que haya detrás (ver
+  // `bloquearArrastreCuando` en interaccion.js).
+  grupo.estaApuntado = (origen, direccion) => {
+    if (!grupo.visible) return false;
+    vectorOrigen.set(origen.x, origen.y, origen.z);
+    vectorDireccion.set(direccion.x, direccion.y, direccion.z).normalize();
+    raycaster.set(vectorOrigen, vectorDireccion);
+    const abierto = accordion.openItemValue.peek() === VALOR_ITEM_MENU;
+    const blancos = abierto ? [trigger, ...botonesOpcion] : [trigger];
+    return raycaster.intersectObjects(blancos, false).length > 0;
+  };
+
   // Un solo root de uikit ahora (el Accordion) -- un solo `.update()`
   // alcanza para todo el árbol (antes eran 4 llamadas, una por cada root
   // independiente).

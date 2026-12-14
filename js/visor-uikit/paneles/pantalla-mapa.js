@@ -1,6 +1,6 @@
 // Pantalla de mapa conceptual: una red de conceptos unidos por flechas con
 // palabras de enlace (contenido en assets/mapa-conceptual/contenido-mapa.js).
-// Sólo para leer, sin interacción.
+// Se puede mover entero, agarrándolo de cualquier parte.
 //
 // Los nodos flotan sueltos, sin un panel de fondo: entre ellos se sigue
 // viendo la clase. Nodos y palabras de enlace son hijos de UN solo root de
@@ -19,6 +19,7 @@ import {
   TIPO_DP,
   fuenteDesdeDp,
 } from '../ui-kit/tema-uikit.js';
+import { habilitarArrastre } from '../../visor/interaccion.js';
 import { RED_CONCEPTUAL } from '../../../assets/mapa-conceptual/contenido-mapa.js';
 
 // Todo en metros. Mismo ancho total (~2 m) y profundidad que las 3 columnas
@@ -170,9 +171,11 @@ function crearFlechas(tramos, { color, z, margen = 0, nombre }) {
 
 /**
  * Crea la pantalla de mapa conceptual.
- * @returns {THREE.Object3D} grupo con `actualizarUikit(deltaMs)`
+ * @param {THREE.WebGLRenderer} renderer
+ * @returns {THREE.Object3D} grupo con `actualizarUikit(deltaMs)` y
+ *   `alReiniciarTodo()`
  */
-export function crearPantallaMapa() {
+export function crearPantallaMapa(renderer) {
   const grupo = new THREE.Group();
   grupo.name = 'pantalla-mapa';
 
@@ -206,6 +209,22 @@ export function crearPantallaMapa() {
     crearFlechas(tramos, { color: COLOR_AMBAR, z: Z_LINEAS, nombre: 'pantalla-mapa-flechas' }),
     raiz
   );
+
+  // Blanco invisible del tamaño del mapa: permite agarrarlo también del aire
+  // entre nodos, no sólo acertándole a uno. Con `material.visible = false` no
+  // se dibuja, pero el raycasting lo sigue encontrando.
+  const zonaDeAgarre = new THREE.Mesh(
+    new THREE.PlaneGeometry(ANCHO_MAPA, ALTO_MAPA),
+    new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })
+  );
+  zonaDeAgarre.name = 'pantalla-mapa-zona-de-agarre';
+  mapa.add(zonaDeAgarre);
+  habilitarArrastre(renderer, zonaDeAgarre, mapa);
+
+  grupo.alReiniciarTodo = function alReiniciarTodoPantallaMapa() {
+    mapa.position.set(POSICION.x, POSICION.y, POSICION.z);
+    mapa.rotation.y = 0;
+  };
 
   grupo.actualizarUikit = (deltaMs) => raiz.update(deltaMs);
   return grupo;

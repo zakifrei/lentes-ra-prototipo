@@ -30,15 +30,6 @@ const TAMANO_FUENTE_BOTON = fuenteDesdeDp(TIPO_DP.cuerpo1, ANCHO_BOTON);
 
 const TEXTO_BOTON_VOLVER = 'Volver a la clase';
 
-// Pedido del dueño del proyecto (2026-11-25): el resumen se puede mover,
-// igual que los subtítulos. Mismos límites que pantalla-subtitulos.js, con
-// un poco más de altura porque este panel es más alto.
-const LIMITES_ARRASTRE = {
-  x: [-0.8, 0.8],
-  y: [0.6, 1.8],
-  z: [-2.8, -1.2],
-};
-
 const raycaster = new THREE.Raycaster();
 const vectorOrigen = new THREE.Vector3();
 const vectorDireccion = new THREE.Vector3();
@@ -100,7 +91,7 @@ export function crearPantallaResumen(renderer, onVolverClase) {
     crearListaDeItems()
   );
   contenedor.add(panelMensaje);
-  habilitarArrastre(renderer, panelMensaje, contenedor, LIMITES_ARRASTRE);
+  habilitarArrastre(renderer, panelMensaje, contenedor);
 
   const botonVolver = crearPanelUikit([TEXTO_BOTON_VOLVER], {
     posicion: POSICION_BOTON_LOCAL,
@@ -128,6 +119,11 @@ export function crearPantallaResumen(renderer, onVolverClase) {
 
     onVolverClase();
   });
+
+  grupo.alReiniciarTodo = function alReiniciarTodoPantallaResumen() {
+    contenedor.position.set(POSICION_MENSAJE.x, POSICION_MENSAJE.y, POSICION_MENSAJE.z);
+    contenedor.rotation.y = 0;
+  };
 
   grupo.actualizarUikit = (deltaMs) => {
     paneles.forEach((panel) => panel.update(deltaMs));

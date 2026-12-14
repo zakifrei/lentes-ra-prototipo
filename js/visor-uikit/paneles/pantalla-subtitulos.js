@@ -99,13 +99,6 @@ const MARGEN_BOTONES = 0.15;
 const ESCALA_POR_NIVEL = { 1: 1, 2: 1.25, 3: 1.5 };
 const OPACIDAD_BOTON_INACTIVO = 0.35;
 
-// Mismos límites de arrastre que la versión vieja.
-const LIMITES_ARRASTRE = {
-  x: [-0.6, 0.6],
-  y: [0.4, 1.5],
-  z: [-2.8, -1.2],
-};
-
 // Cada cuánto se revisa si hay que avanzar de línea -- mismo valor que
 // la versión vieja (el guion avanza en segundos, no en cuadros).
 const INTERVALO_ACTUALIZACION_MS = 1000;
@@ -167,7 +160,7 @@ export function crearPantallaSubtitulos(renderer, persistencia, onCambiarTamano)
 
   // La posición, a diferencia de las imágenes, no es persistente --
   // mismo criterio que la versión vieja.
-  habilitarArrastre(renderer, panelSubtitulo, contenedor, LIMITES_ARRASTRE);
+  habilitarArrastre(renderer, panelSubtitulo, contenedor);
 
   // Si el texto no entra en una sola línea al tamaño pedido, lo achica
   // hasta que entre -- mismo objetivo y misma fórmula que
@@ -268,6 +261,8 @@ export function crearPantallaSubtitulos(renderer, persistencia, onCambiarTamano)
   grupo.alReiniciarTodo = function alReiniciarTodoPantallaSubtitulos() {
     estadoLocal = { ...estadoLocal, tamanoSubtitulo: TAMANO_MIN };
     aplicarZoom();
+    contenedor.position.set(POSICION_SUBTITULO.x, POSICION_SUBTITULO.y, POSICION_SUBTITULO.z);
+    contenedor.rotation.y = 0;
   };
 
   grupo.actualizarUikit = (deltaMs) => {

@@ -34,7 +34,11 @@ import { crearBotonMenuFlotante } from './paneles/boton-menu-flotante.js';
 import { cargarFuenteUikit } from './ui-kit/fuente-uikit.js';
 import { COLOR_RAYO } from './ui-kit/tema-uikit.js';
 import { escucharEstadoFirebase } from '../visor/firebase-cliente.js';
-import { establecerCamaraVistaPrevia, crearIndicadorDeApuntado } from '../visor/interaccion.js';
+import {
+  establecerCamaraVistaPrevia,
+  crearIndicadorDeApuntado,
+  bloquearArrastreCuando,
+} from '../visor/interaccion.js';
 import { estadoPorDefecto, aplicarComando } from '../common/estado.js';
 import {
   estadoPersistenciaInicial,
@@ -248,7 +252,7 @@ cargarFuenteUikit().then(() => {
       },
       () => {}
     ),
-    mapa: crearPantallaMapa(),
+    mapa: crearPantallaMapa(renderizador),
     aviso: crearPantallaAviso(
       renderizador,
       () => cambiarPantalla('pausa'),
@@ -273,6 +277,7 @@ cargarFuenteUikit().then(() => {
   botonMenuFlotante.quaternion.copy(camara.quaternion);
   escena.add(botonMenuFlotante);
   pantallasUikit.push(botonMenuFlotante);
+  bloquearArrastreCuando(botonMenuFlotante.estaApuntado);
 
   actualizarPantallaVisible();
 

@@ -25,12 +25,6 @@ const POSICIONES_GRILLA = [
 const Z_POR_DEFECTO = -1.9;
 const ANGULO_TOE_IN = Math.PI / 7; // ~25.7°
 
-const LIMITES_ARRASTRE = {
-  x: [-1.2, 1.2],
-  y: [0.5, 1.9],
-  z: [-3.1, -1.2],
-};
-
 const ANCHO_BOTON_ESCALA = 0.18;
 const ALTO_BOTON_ESCALA = 0.18;
 const TAMANO_FUENTE_BOTON_ESCALA = 350;
@@ -161,7 +155,7 @@ export function crearPantallaImagenes(
     estadoImagen.botonMenos = botonMenos;
     botonesEscala.push(botonMas, botonMenos);
 
-    habilitarArrastre(renderer, meshImagen, contenedor, LIMITES_ARRASTRE);
+    habilitarArrastre(renderer, meshImagen, contenedor);
 
     return estadoImagen;
   });
@@ -267,6 +261,7 @@ export function crearPantallaImagenes(
       const posicionPorDefecto = POSICIONES_GRILLA[estadoImagen.indice % TAMANO_PAGINA];
       const nuevaPosicion = { x: posicionPorDefecto.x, y: posicionPorDefecto.y, z: Z_POR_DEFECTO };
       estadoImagen.contenedor.position.set(nuevaPosicion.x, nuevaPosicion.y, nuevaPosicion.z);
+      estadoImagen.contenedor.rotation.y = 0;
       estadoImagen.escalaActual = TAMANO_MIN;
       estadoImagen.meshImagen.scale.setScalar(TAMANO_MIN);
       estadoImagen.ultimaPosicionNotificada = { ...nuevaPosicion };

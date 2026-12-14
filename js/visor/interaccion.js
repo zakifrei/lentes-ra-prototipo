@@ -16,7 +16,7 @@
 //   arrastrar algo). `habilitarArrastre`, acá abajo, es el ejemplo de uso.
 
 import * as THREE from '../../vendor/three/three.module.js';
-import { limitarPosicion } from '../common/arrastre.js';
+import { limitarPosicion, giroHacia, seguirAlrededor } from '../common/arrastre.js';
 
 // Cámara usada únicamente para transformar la posición del mouse en un rayo
 // 3D durante la vista previa de escritorio (en RA el rayo sale directo del
@@ -115,6 +115,7 @@ function escucharFuentesDeSeleccion(renderer, { alPresionar, alMover, alSoltar }
     // Un `contexto` estable por controlador: así se puede reconocer, en
     // `alSoltar`, que es la misma fuente que iniciò el gesto.
     const contexto = {
+      fuente: controlador,
       obtenerRayoActual: () => calcularRayoDeControlador(controlador),
     };
 
@@ -141,7 +142,7 @@ function escucharFuentesDeSeleccion(renderer, { alPresionar, alMover, alSoltar }
 
   // Igual que para los controladores: un único `contexto` estable, para
   // poder comparar identidad entre el evento de inicio y el de fin.
-  const contextoMouse = { obtenerRayoActual: calcularRayoDeMouse };
+  const contextoMouse = { fuente: 'mouse', obtenerRayoActual: calcularRayoDeMouse };
 
   function alMoverMouse(evento) {
     actualizarNdcMouseDesdeEvento(evento, renderer.domElement);
@@ -217,7 +218,11 @@ function escucharFuentesDeSeleccion(renderer, { alPresionar, alMover, alSoltar }
  */
 export function enEventoSeleccion(renderer, callback) {
   return escucharFuentesDeSeleccion(renderer, {
-    alSoltar: (origen, direccion) => callback(origen, direccion),
+    alSoltar: (origen, direccion, contexto) => {
+      // Soltar un panel encima de un botón no es tocar ese botón.
+      if (gestosQueArrastraron.has(contexto.fuente)) return;
+      callback(origen, direccion);
+    },
   });
 }
 
@@ -300,7 +305,27 @@ export function crearIndicadorDeApuntado(renderer, color = 0xffa040) {
   return grupo;
 }
 
+// Fuentes (mano/control/mouse) cuyo gesto en curso ya movió un panel, para que
+// `enEventoSeleccion` no lo confunda con un tap al soltar. Se guarda
+// `contexto.fuente` y no `contexto`: cada `escucharFuentesDeSeleccion` arma el
+// suyo, pero la fuente es la misma para todos.
+const gestosQueArrastraron = new Set();
+// Menos que esto (metros) es temblor de la mano: sigue siendo un tap.
+const UMBRAL_ARRASTRE = 0.03;
+
+let estaTapadoPorInterfaz = null;
+
+/**
+ * Registra qué rayos caen sobre algo que está por delante de los paneles (el
+ * menú flotante): ahí no se agarra lo que haya detrás.
+ * @param {(origen:object, direccion:object) => boolean} consulta
+ */
+export function bloquearArrastreCuando(consulta) {
+  estaTapadoPorInterfaz = consulta;
+}
+
 const raycasterArrastre = new THREE.Raycaster();
+const vectorObservador = new THREE.Vector3();
 const vectorOrigenArrastre = new THREE.Vector3();
 const vectorDireccionArrastre = new THREE.Vector3();
 
@@ -349,7 +374,10 @@ function estaVisibleEnMundo(objeto) {
  * @param {THREE.WebGLRenderer} renderer
  * @param {THREE.Object3D} objetoParaTocar
  * @param {THREE.Object3D} objetoAMover
- * @param {{x:[number,number],y:[number,number],z:[number,number]}} limites
+ * @param {{x:[number,number],y:[number,number],z:[number,number]}} [limites]
+ *   caja fija en la que se puede mover. Sin este parámetro el arrastre es
+ *   libre: todo alrededor de la persona, y el objeto gira para seguir
+ *   mirándola (ver `seguirAlrededor`, js/common/arrastre.js).
  * @returns {() => void} función para deshabilitar el arrastre
  */
 export function habilitarArrastre(renderer, objetoParaTocar, objetoAMover, limites) {
@@ -375,10 +403,40 @@ export function habilitarArrastre(renderer, objetoParaTocar, objetoAMover, limit
     objetoAMover.position.set(posicionLimitada.x, posicionLimitada.y, posicionLimitada.z);
   }
 
+  // Posición de la cabeza: la cámara, que dentro de RA sigue al casco. Sin
+  // cámara registrada, el origen del rayo es una buena aproximación.
+  function obtenerObservador(origen) {
+    if (!camaraVistaPrevia) return origen;
+    return vectorObservador.setFromMatrixPosition(camaraVistaPrevia.matrixWorld);
+  }
+
+  function moverObjetoAlrededor(origen, direccion) {
+    vectorDireccionArrastre.set(direccion.x, direccion.y, direccion.z).normalize();
+    const punto = {
+      x: origen.x + vectorDireccionArrastre.x * agarre.distancia,
+      y: origen.y + vectorDireccionArrastre.y * agarre.distancia,
+      z: origen.z + vectorDireccionArrastre.z * agarre.distancia,
+    };
+    const { posicion, giro } = seguirAlrededor(punto, obtenerObservador(origen), agarre);
+    objetoAMover.position.set(posicion.x, posicion.y, posicion.z);
+    objetoAMover.rotation.y = giro;
+  }
+
+  function mover(origen, direccion) {
+    if (limites) moverObjetoSiguiendoRayo(origen, direccion, agarre.distancia, agarre.desfase);
+    else moverObjetoAlrededor(origen, direccion);
+
+    if (objetoAMover.position.distanceTo(agarre.posicionInicial) > UMBRAL_ARRASTRE) {
+      gestosQueArrastraron.add(agarre.contexto.fuente);
+    }
+  }
+
   return enArrastreDeSeleccion(renderer, {
     alIniciar(origen, direccion, contexto) {
+      gestosQueArrastraron.delete(contexto.fuente); // empieza un gesto nuevo
       if (agarre) return false; // ya está agarrado por otra fuente: ignorar
       if (!estaVisibleEnMundo(objetoParaTocar)) return false; // pantalla oculta
+      if (estaTapadoPorInterfaz?.(origen, direccion)) return false;
 
       vectorOrigenArrastre.set(origen.x, origen.y, origen.z);
       vectorDireccionArrastre.set(direccion.x, direccion.y, direccion.z).normalize();
@@ -396,14 +454,17 @@ export function habilitarArrastre(renderer, objetoParaTocar, objetoAMover, limit
           y: objetoAMover.position.y - puntoTocado.y,
           z: objetoAMover.position.z - puntoTocado.z,
         },
+        posicionInicial: objetoAMover.position.clone(),
+        giro: objetoAMover.rotation.y,
+        giroPunto: giroHacia(puntoTocado, obtenerObservador(origen)),
       };
-      moverObjetoSiguiendoRayo(origen, direccion, agarre.distancia, agarre.desfase);
+      mover(origen, direccion);
       return true; // reclama el gesto (ver escucharFuentesDeSeleccion)
     },
 
     alMover(origen, direccion, contexto) {
       if (!agarre || agarre.contexto !== contexto) return;
-      moverObjetoSiguiendoRayo(origen, direccion, agarre.distancia, agarre.desfase);
+      mover(origen, direccion);
     },
 
     alTerminar(origen, direccion, contexto) {
