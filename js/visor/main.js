@@ -118,7 +118,7 @@ escena.add(indicadorApuntado);
 // activa); se oculta/muestra con los mismos eventos 'sessionstart'/
 // 'sessionend' que ya usa el resto de los elementos exclusivos de esta
 // vista, más abajo.
-const entornoPreview = crearEntornoPreview();
+const entornoPreview = crearEntornoPreview(renderizador);
 escena.add(entornoPreview);
 
 // Estado persistente de preferencias del usuario (por ahora, sólo el

@@ -99,7 +99,7 @@ const indicadorApuntado = crearIndicadorDeApuntado(renderizador, COLOR_RAYO);
 indicadorApuntado.visible = false;
 escena.add(indicadorApuntado);
 
-const entornoPreview = crearEntornoPreview();
+const entornoPreview = crearEntornoPreview(renderizador);
 escena.add(entornoPreview);
 
 let persistenciaActual = estadoPersistenciaInicial();

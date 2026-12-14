@@ -181,9 +181,7 @@ export const TEMA_DISENO = {
   accentForeground: COLOR_TEXTO,
   // Único color que no es parte de la paleta ámbar a propósito: es el
   // mismo rojo de "rechazar"/destructivo que ya usa el resto del
-  // proyecto como color de alerta (ver COLOR_SILUETA* en
-  // entorno-preview.js para el mismo criterio de "no todo tiene que ser
-  // ámbar").
+  // proyecto como color de alerta.
   destructive: '#aa0a1e',
   destructiveForeground: COLOR_TEXTO,
   border: COLOR_AMBAR,
